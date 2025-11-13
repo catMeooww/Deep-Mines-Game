@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Mines Game</title>
+    <script src="https://www.gstatic.com/firebasejs/8.3.2/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.3.2/firebase-database.js"></script>
+    <script src="main.js"></script>
+    <style>
+        body {
+            background-color: darkslategray;
+            margin: 0px;
+            overflow: hidden;
+        }
+
+        #body {
+            background: url(assets/Background.png);
+            background-size: cover;
+            height: 620px;
+        }
+
+        #elevator {
+            position: absolute;
+            top: 180px;
+            left: 580px;
+            background-color: gray;
+            width: 260px;
+            height: 156px;
+            border: black 2px solid;
+            text-align: center;
+            font-weight: bold;
+            color: aliceblue
+        }
+
+        #header {
+            position: fixed;
+            top: 0px;
+            width: 100%;
+            background: black;
+            border-bottom: 1px white solid;
+            color: white;
+            padding: 5px;
+        }
+
+        #header label {
+            font-weight: bold;
+            font-size: 15px;
+            text-shadow: 1px 1px 1px orange;
+        }
+
+        #header a {
+            float: right;
+            color: blueviolet;
+            margin: 2px;
+        }
+
+        #playerList {
+            width: 50%;
+            overflow-y: scroll;
+            height: 60px;
+        }
+
+        #playBtn {
+            color: green;
+            background-color: rgba(0, 0, 0, 0);
+            border: black 2px outset;
+            height: 60px;
+            width: 45px;
+            margin: 8px;
+        }
+
+        #playBtn:hover {
+            color:lime;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="header">
+        <label>Deep Mines Game</label>
+        <a href="https://catmeooww.github.io/CatMeooww-GamingArea/">More Games</a>
+        <a href="https://catmeooww.github.io/CatMeooww/catmeoowwProjects.html">by CatMeooww</a>
+    </div>
+    <section id="body">
+        <div id="elevator">
+            <p>Join Room</p>
+            <hr>
+            <input style="width: 60%;" id="room" placeholder="room">
+            <input style="width:30%;" id="player" placeholder="player">
+            <hr>
+            <button onclick="joinRoom()">Join</button>
+        </div>
+    </section>
+</body>
+
+</html>
