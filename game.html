@@ -18,11 +18,34 @@
             margin: 0px;
             overflow: hidden;
         }
+        #menu {
+            position: fixed;
+            top:0px;
+            left: 0px;
+            color: aliceblue;
+            width: 100%;
+        }
+        #leaderboard {
+            width: 250px;
+            float: right;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: solid 1px white;
+        }
+        #leaderboard:hover{
+            width: 300px;
+            color:aqua;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
     </style>
 </head>
 
 <body onload="readData()">
-
+    <div id="menu">
+        <div id="header">
+            <label id="RoomId"></label>
+        </div>
+        <div id="leaderboard"></div>
+    </div>
 </body>
 
 </html>

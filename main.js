@@ -73,7 +73,8 @@ function joinRoom() {
 
 biomes = [
     ["block", "block", "block", "rock"],
-    ["block", "block", "rock", "gold"]
+    ["block", "block", "rock", "iron"],
+    ["block", "block", "iron", "gold", "stone"]
 ];
 
 async function generate(level) {
@@ -117,7 +118,7 @@ async function generate(level) {
                 generated[y].push({
                     "type": biomes[biome][choose],
                     "x": x,
-                    "y":y
+                    "y": y
                 })
             }
         }
@@ -162,11 +163,14 @@ function preload() {
     grass = loadImage("assets/grass.png");
     block = loadImage("assets/block.png");
     rock = loadImage("assets/rock.png");
+    iron = loadImage("assets/iron.png");
     gold = loadImage("assets/gold.png");
+    stone = loadImage("assets/stone.png")
 }
 
 function setup() {
     canvas = createCanvas(windowWidth, windowHeight);
+    canvas.parent = "game"
 }
 
 async function rendermap(mappath, yfactor) {
@@ -188,9 +192,15 @@ async function rendermap(mappath, yfactor) {
                 } else if (thisType == "rock") {
                     tint(255);
                     image(rock, thisX * 50, thisY * 50, 50, 50);
+                } else if (thisType == "iron") {
+                    tint(255);
+                    image(iron, thisX * 50, thisY * 50, 50, 50);
                 } else if (thisType == "gold") {
                     tint(255);
                     image(gold, thisX * 50, thisY * 50, 50, 50);
+                } else if (thisType == "stone") {
+                    tint(255);
+                    image(stone, thisX * 50, thisY * 50, 50, 50);
                 }
             });
         }
@@ -201,7 +211,7 @@ async function drawMap(level) {
     yfactor = 15 * level;
     for (i = Math.floor(playerY / 50) - yfactor - 5; i < Math.floor(playerY / 50) - yfactor + 5; i++) {
         rendermap("/DeepMines/" + roomId + "/mines/layer" + level + "/" + i, yfactor)
-        console.log(i)
+        //console.log(i)
     }
 }
 
@@ -217,7 +227,7 @@ function draw() {
         camera.x = playerX;
         camera.y = playerY;
         fill("white");
-        text(roomId, camera.x, camera.y - 280);
+        document.getElementById("RoomId").innerHTML = roomId
         drawMap(level);
         tint(255);
         //player
@@ -225,6 +235,7 @@ function draw() {
         firebase.database().ref("/DeepMines/" + roomId + "/players/").on('value', function (snapshot) {
             if (!playerDrew) {
                 playerDrew = true;
+                document.getElementById("leaderboard").innerHTML = "";
                 snapshot.forEach(function (childSnapshot) {
                     childKey = childSnapshot.key; childData = childSnapshot.val();
                     thisX = childData['x'];
@@ -236,17 +247,30 @@ function draw() {
                         playerCurrency = thisCurrency;
                     }
                     image(player, thisX, thisY, 50, 50);
+                    text(childKey, thisX - 15, thisY - 10);
+                    document.getElementById("leaderboard").innerHTML += "<h3>" + childKey + "|" + thisCurrency + "</h3>";
                 });
             }
         });
         //movement
         playerblockX = Math.floor(playerX / 50);
         playerblockY = Math.floor(playerY / 50) - 15 * level;
+        originalTarget = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + playerblockY + "/" + playerblockX;
+        firebase.database().ref(originalTarget + "/type").once("value", (data) => {
+            if (data.val() == "stone") {
+                firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                    x: 16 * 50,
+                    y: 0,
+                    currency: playerCurrency - 10
+                })
+            }
+        })
         if ((keyDown("right") || keyDown("d")) && !isKeyDown) {
             isKeyDown = true;
             gotPos = false;
             target = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + playerblockY + "/" + (playerblockX + 1);
-            firebase.database().ref(target + "/type").on("value", (data) => {
+            target2 = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + playerblockY + "/" + (playerblockX + 2);
+            firebase.database().ref(target + "/type").once("value", (data) => {
                 gotPos = true;
                 if (data.val() == "block" || data.val() == "grass") {
                     firebase.database().ref(target).update({
@@ -259,7 +283,7 @@ function draw() {
                     firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
                         x: playerX + 50
                     })
-                } else if (data.val() == "gold") {
+                } else if (data.val() == "iron") {
                     firebase.database().ref(target).update({
                         type: "empty"
                     })
@@ -267,13 +291,36 @@ function draw() {
                         x: playerX + 50,
                         currency: playerCurrency + 1
                     })
+                } else if (data.val() == "gold") {
+                    firebase.database().ref(target).update({
+                        type: "empty"
+                    })
+                    firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                        x: playerX + 50,
+                        currency: playerCurrency + 2
+                    })
+                } else if (data.val() == "stone") {
+                    firebase.database().ref(target2 + "/type").once("value", (data) => {
+                        if (data.val() == "empty") {
+                            firebase.database().ref(target).update({
+                                type: "empty"
+                            })
+                            firebase.database().ref(target2).update({
+                                type: "stone"
+                            })
+                            firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                                x: playerX + 50,
+                            })
+                        }
+                    })
                 }
             })
         } else if ((keyDown("left") || keyDown("a")) && !isKeyDown) {
             isKeyDown = true;
             gotPos = false;
             target = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + playerblockY + "/" + (playerblockX - 1);
-            firebase.database().ref(target + "/type").on("value", (data) => {
+            target2 = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + playerblockY + "/" + (playerblockX - 2);
+            firebase.database().ref(target + "/type").once("value", (data) => {
                 gotPos = true;
                 if (data.val() == "block" || data.val() == "grass") {
                     firebase.database().ref(target).update({
@@ -286,7 +333,7 @@ function draw() {
                     firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
                         x: playerX - 50
                     })
-                } else if (data.val() == "gold") {
+                } else if (data.val() == "iron") {
                     firebase.database().ref(target).update({
                         type: "empty"
                     })
@@ -294,13 +341,36 @@ function draw() {
                         x: playerX - 50,
                         currency: playerCurrency + 1
                     })
+                } else if (data.val() == "gold") {
+                    firebase.database().ref(target).update({
+                        type: "empty"
+                    })
+                    firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                        x: playerX - 50,
+                        currency: playerCurrency + 2
+                    })
+                } else if (data.val() == "stone") {
+                    firebase.database().ref(target2 + "/type").once("value", (data) => {
+                        if (data.val() == "empty") {
+                            firebase.database().ref(target).update({
+                                type: "empty"
+                            })
+                            firebase.database().ref(target2).update({
+                                type: "stone"
+                            })
+                            firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                                x: playerX - 50,
+                            })
+                        }
+                    })
                 }
             })
         } else if ((keyDown("up") || keyDown("w")) && !isKeyDown) {
             isKeyDown = true;
             gotPos = false;
             target = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + (playerblockY - 1) + "/" + playerblockX;
-            firebase.database().ref(target + "/type").on("value", (data) => {
+            target2 = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + (playerblockY - 2) + "/" + playerblockX;
+            firebase.database().ref(target + "/type").once("value", (data) => {
                 gotPos = true;
                 if (data.val() == "block" || data.val() == "grass") {
                     firebase.database().ref(target).update({
@@ -313,7 +383,7 @@ function draw() {
                     firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
                         y: playerY - 50
                     })
-                } else if (data.val() == "gold") {
+                } else if (data.val() == "iron") {
                     firebase.database().ref(target).update({
                         type: "empty"
                     })
@@ -321,9 +391,31 @@ function draw() {
                         y: playerY - 50,
                         currency: playerCurrency + 1
                     })
-                } else if(playerblockY == 0) {
+                } else if (data.val() == "gold") {
+                    firebase.database().ref(target).update({
+                        type: "empty"
+                    })
+                    firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                        y: playerY - 50,
+                        currency: playerCurrency + 2
+                    })
+                } else if (data.val() == "stone") {
+                    firebase.database().ref(target2 + "/type").once("value", (data) => {
+                        if (data.val() == "empty") {
+                            firebase.database().ref(target).update({
+                                type: "empty"
+                            })
+                            firebase.database().ref(target2).update({
+                                type: "stone"
+                            })
+                            firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                                y: playerY - 50,
+                            })
+                        }
+                    })
+                } else if (playerblockY == 0) {
                     targett = "/DeepMines/" + roomId + "/mines/layer" + (level - 1) + "/" + 14 + "/" + playerblockX;
-                    firebase.database().ref(targett + "/type").on("value", (data) => {
+                    firebase.database().ref(targett + "/type").once("value", (data) => {
                         if (data.val() == "block" || data.val() == "empty") {
                             firebase.database().ref(targett).update({
                                 type: "empty"
@@ -339,7 +431,8 @@ function draw() {
             isKeyDown = true;
             gotPos = false;
             target = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + (playerblockY + 1) + "/" + playerblockX;
-            firebase.database().ref(target + "/type").on("value", (data) => {
+            target2 = "/DeepMines/" + roomId + "/mines/layer" + level + "/" + (playerblockY + 2) + "/" + playerblockX;
+            firebase.database().ref(target + "/type").once("value", (data) => {
                 gotPos = true;
                 if (data.val() == "block" || data.val() == "grass") {
                     firebase.database().ref(target).update({
@@ -352,7 +445,7 @@ function draw() {
                     firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
                         y: playerY + 50
                     })
-                } else if (data.val() == "gold") {
+                } else if (data.val() == "iron") {
                     firebase.database().ref(target).update({
                         type: "empty"
                     })
@@ -360,9 +453,31 @@ function draw() {
                         y: playerY + 50,
                         currency: playerCurrency + 1
                     })
-                } else if (playerblockY == 14){
+                } else if (data.val() == "gold") {
+                    firebase.database().ref(target).update({
+                        type: "empty"
+                    })
+                    firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                        y: playerY + 50,
+                        currency: playerCurrency + 2
+                    })
+                } else if (data.val() == "stone") {
+                    firebase.database().ref(target2 + "/type").once("value", (data) => {
+                        if (data.val() == "empty") {
+                            firebase.database().ref(target).update({
+                                type: "empty"
+                            })
+                            firebase.database().ref(target2).update({
+                                type: "stone"
+                            })
+                            firebase.database().ref("/DeepMines/" + roomId + "/players/" + playerId).update({
+                                y: playerY + 50,
+                            })
+                        }
+                    })
+                } else if (playerblockY == 14) {
                     targett = "/DeepMines/" + roomId + "/mines/layer" + (level + 1) + "/" + 0 + "/" + playerblockX;
-                    firebase.database().ref(targett + "/type").on("value", (data) => {
+                    firebase.database().ref(targett + "/type").once("value", (data) => {
                         if (data.val() == "block" || data.val() == "empty") {
                             firebase.database().ref(targett).update({
                                 type: "empty"
